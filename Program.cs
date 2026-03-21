@@ -1,9 +1,20 @@
+using DesignPatternsAPI.Patterns.Others.DependencyInjection;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+
+// --- Dependency Injection Demo Services ---
+builder.Services.AddTransient<ILoggerService, SimpleLoggerService>();
+
+// Lifetimes Demonstration
+builder.Services.AddTransient<TransientService>();
+builder.Services.AddScoped<ScopedService>();
+builder.Services.AddSingleton<SingletonService>();
+// ------------------------------------------
 
 builder.Services.AddCors(options =>
 {

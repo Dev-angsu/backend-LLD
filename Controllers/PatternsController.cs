@@ -20,6 +20,7 @@ using DesignPatternsAPI.Patterns.Behavioral.State;
 using DesignPatternsAPI.Patterns.Behavioral.Command;
 using DesignPatternsAPI.Patterns.Behavioral.ChainOfResponsibility;
 using DesignPatternsAPI.Patterns.Behavioral.Iterator;
+using DesignPatternsAPI.Patterns.Others.DependencyInjection;
 
 namespace DesignPatternsAPI.Controllers
 {
@@ -27,6 +28,24 @@ namespace DesignPatternsAPI.Controllers
     [Route("api/[controller]")]
     public class PatternsController : ControllerBase
     {
+        private readonly ILoggerService _diLogger;
+        private readonly TransientService _transient;
+        private readonly ScopedService _scoped;
+        private readonly SingletonService _singleton;
+
+        // --- CONSTRUCTOR INJECTION ---
+        // The DI container automatically resolves these dependencies
+        public PatternsController(
+            ILoggerService diLogger, 
+            TransientService transient,
+            ScopedService scoped,
+            SingletonService singleton)
+        {
+            _diLogger = diLogger;
+            _transient = transient;
+            _scoped = scoped;
+            _singleton = singleton;
+        }
         // 1. Singleton Example
         [HttpGet("singleton")]
         public IActionResult GetSingletonConfig()
@@ -390,6 +409,38 @@ namespace DesignPatternsAPI.Controllers
             {
                 PlaylistTraversal = npList,
                 Message = "Iterator allowed traversal of custom MusicPlaylist data structures without exposing underlying Array/List indexes."
+            });
+        }
+
+        // 17. Dependency Injection Example
+        [HttpGet("dependency-injection")]
+        public IActionResult DemonstrateDI()
+        {
+            // Constructor Injection (Already worked!)
+            var constructorLog = _diLogger.Log("Request handled by Controller Constructor");
+
+            // Property Injection (Manual Demonstration)
+            var propDemo = new PropertyInjectionDemo();
+            propDemo.Logger = _diLogger; // Assigning property
+            var propLog = propDemo.ProcessData();
+
+            // Method Injection (Passing dependency)
+            var methodDemo = new MethodInjectionDemo();
+            var methodLog = methodDemo.ProcessData(_diLogger);
+
+            return Ok(new
+            {
+                Techniques = new[] {
+                    new { Type = "Constructor", Output = constructorLog, Description = "Dependencies are injected via constructor. Best for required dependencies." },
+                    new { Type = "Property", Output = propLog, Description = "Dependencies are assigned to public properties. Useful for optional dependencies." },
+                    new { Type = "Method", Output = methodLog, Description = "Dependency is passed as an argument to the specific method that needs it." }
+                },
+                Lifetimes = new[] {
+                    new { Name = "Transient", Id = _transient.Id.ToString(), Description = "Created every time it is requested. Useful for lightweight, stateless services." },
+                    new { Name = "Scoped", Id = _scoped.Id.ToString(), Description = "Created once per request. Perfect for database contexts or user session data." },
+                    new { Name = "Singleton", Id = _singleton.Id.ToString(), Description = "Created once and lives for the entire app lifetime. Used for caching or configuration." }
+                },
+                Message = "Dependency Injection (DI) manages object creation and lifetimes, drastically reducing coupling between components."
             });
         }
     }
